@@ -37,7 +37,7 @@ public class StaffMember {
      * @return the staff member ID
      */
     public String getId() {
-<span class="nc" id="L40">        return id;</span>
+<span class="fc" id="L40">        return id;</span>
     }
 
     /**
@@ -46,8 +46,8 @@ public class StaffMember {
      * @param id the new staff member ID
      */
     public void setId(String id) {
-<span class="nc" id="L49">        this.id = id;</span>
-<span class="nc" id="L50">    }</span>
+<span class="fc" id="L49">        this.id = id;</span>
+<span class="fc" id="L50">    }</span>
 
     /**
      * Returns the staff member's name.
@@ -64,8 +64,8 @@ public class StaffMember {
      * @param name the new staff member name
      */
     public void setName(String name) {
-<span class="nc" id="L67">        this.name = name;</span>
-<span class="nc" id="L68">    }</span>
+<span class="fc" id="L67">        this.name = name;</span>
+<span class="fc" id="L68">    }</span>
 
     /**
      * Returns the maximum number of shifts this staff member can work in a month.
@@ -73,7 +73,7 @@ public class StaffMember {
      * @return the monthly shift limit
      */
     public int getMaxShiftsPerMonth() {
-<span class="nc" id="L76">        return maxShiftsPerMonth;</span>
+<span class="fc" id="L76">        return maxShiftsPerMonth;</span>
     }
 
     /**
@@ -82,8 +82,8 @@ public class StaffMember {
      * @param maxShiftsPerMonth the new monthly shift limit
      */
     public void setMaxShiftsPerMonth(int maxShiftsPerMonth) {
-<span class="nc" id="L85">        this.maxShiftsPerMonth = maxShiftsPerMonth;</span>
-<span class="nc" id="L86">    }</span>
+<span class="fc" id="L85">        this.maxShiftsPerMonth = maxShiftsPerMonth;</span>
+<span class="fc" id="L86">    }</span>
 
     /**
      * Returns the number of shifts currently assigned to this staff member.
@@ -91,7 +91,7 @@ public class StaffMember {
      * @return the assigned shift count
      */
     public int getAssignedShiftsCount() {
-<span class="nc" id="L94">        return assignedShiftsCount;</span>
+<span class="fc" id="L94">        return assignedShiftsCount;</span>
     }
 
     /**
@@ -100,8 +100,8 @@ public class StaffMember {
      * @param assignedShiftsCount the new shift total
      */
     public void setAssignedShiftsCount(int assignedShiftsCount) {
-<span class="nc" id="L103">        this.assignedShiftsCount = assignedShiftsCount;</span>
-<span class="nc" id="L104">    }</span>
+<span class="fc" id="L103">        this.assignedShiftsCount = assignedShiftsCount;</span>
+<span class="fc" id="L104">    }</span>
 
     /**
      * Returns the dates on which this staff member is unavailable.
@@ -109,7 +109,7 @@ public class StaffMember {
      * @return an unmodifiable list of unavailable dates
      */
     public List&lt;LocalDate&gt; getUnavailableDates() {
-<span class="nc" id="L112">        return Collections.unmodifiableList(unavailableDates);</span>
+<span class="fc" id="L112">        return Collections.unmodifiableList(unavailableDates);</span>
     }
 
     /**
@@ -119,8 +119,18 @@ public class StaffMember {
      * @throws NullPointerException if the provided list is null
      */
     public void setUnavailableDates(List&lt;LocalDate&gt; unavailableDates) {
-<span class="nc" id="L122">        this.unavailableDates = new ArrayList&lt;&gt;(Objects.requireNonNull(unavailableDates));</span>
-<span class="nc" id="L123">    }</span>
+<span class="fc" id="L122">        this.unavailableDates = new ArrayList&lt;&gt;(Objects.requireNonNull(unavailableDates));</span>
+<span class="fc" id="L123">    }</span>
+
+    /**
+     * Marks the given date as unavailable for this staff member.
+     *
+     * @param date the date on which this staff member is unavailable
+     * @throws NullPointerException if the date is null
+     */
+    public void addUnavailableDate(LocalDate date) {
+<span class="fc" id="L132">        unavailableDates.add(Objects.requireNonNull(date));</span>
+<span class="fc" id="L133">    }</span>
 
     /**
      * Checks whether this staff member is available on the given date.
@@ -129,14 +139,14 @@ public class StaffMember {
      * @return true if the staff member is available on the date, false otherwise
      */
     public boolean isAvailable(LocalDate date) {
-<span class="nc bnc" id="L132" title="All 2 branches missed.">        return !unavailableDates.contains(date);</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        return !unavailableDates.contains(date);</span>
     }
 
     /**
      * Increments the count of assigned shifts for this staff member by one.
      */
     public void incrementAssignedShifts() {
-<span class="nc" id="L139">        assignedShiftsCount++;</span>
-<span class="nc" id="L140">    }</span>
+<span class="fc" id="L149">        assignedShiftsCount++;</span>
+<span class="fc" id="L150">    }</span>
 }
-</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

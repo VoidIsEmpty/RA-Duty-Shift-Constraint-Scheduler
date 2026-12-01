@@ -7,29 +7,29 @@ import java.util.List;
 <span class="nc" id="L7">public class Main {</span>
 
     public static void main(String[] args) {
-<span class="nc" id="L10">        StaffMember alex = new StaffMember(&quot;RA-001&quot;, &quot;Alex&quot;, 15);</span>
-<span class="nc" id="L11">        StaffMember jordan = new StaffMember(&quot;RA-002&quot;, &quot;Jordan&quot;, 15);</span>
-<span class="nc" id="L12">        List&lt;StaffMember&gt; staffPool = Arrays.asList(alex, jordan);</span>
+<span class="fc" id="L10">        StaffMember alex = new StaffMember(&quot;RA-001&quot;, &quot;Alex&quot;, 15);</span>
+<span class="fc" id="L11">        StaffMember jordan = new StaffMember(&quot;RA-002&quot;, &quot;Jordan&quot;, 15);</span>
+<span class="fc" id="L12">        List&lt;StaffMember&gt; staffPool = Arrays.asList(alex, jordan);</span>
 
-<span class="nc" id="L14">        ShiftCalendar calendar = new ShiftCalendar(2026, 11);</span>
-<span class="nc" id="L15">        ScheduleSolver solver = new ScheduleSolver(staffPool, calendar);</span>
+<span class="fc" id="L14">        ShiftCalendar calendar = new ShiftCalendar(2026, 11);</span>
+<span class="fc" id="L15">        ScheduleSolver solver = new ScheduleSolver(staffPool, calendar);</span>
 
-<span class="nc" id="L17">        boolean generated = solver.generateSchedule(2026, 11);</span>
-<span class="nc" id="L18">        System.out.println(&quot;November 2026 schedule generated: &quot; + generated);</span>
-<span class="nc bnc" id="L19" title="All 2 branches missed.">        if (!generated) {</span>
+<span class="fc" id="L17">        boolean generated = solver.generateSchedule(2026, 11);</span>
+<span class="fc" id="L18">        System.out.println(&quot;November 2026 schedule generated: &quot; + generated);</span>
+<span class="pc bpc" id="L19" title="1 of 2 branches missed.">        if (!generated) {</span>
 <span class="nc" id="L20">            return;</span>
         }
 
-<span class="nc bnc" id="L23" title="All 2 branches missed.">        for (LocalDate date : Arrays.asList(</span>
-<span class="nc" id="L24">                LocalDate.of(2026, 11, 1),</span>
-<span class="nc" id="L25">                LocalDate.of(2026, 11, 15),</span>
-<span class="nc" id="L26">                LocalDate.of(2026, 11, 30))) {</span>
-<span class="nc" id="L27">            System.out.println(date + &quot;: &quot; + calendar.getStaffForDate(date).get(0).getName());</span>
-<span class="nc" id="L28">        }</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">        for (LocalDate date : Arrays.asList(</span>
+<span class="fc" id="L24">                LocalDate.of(2026, 11, 1),</span>
+<span class="fc" id="L25">                LocalDate.of(2026, 11, 15),</span>
+<span class="fc" id="L26">                LocalDate.of(2026, 11, 30))) {</span>
+<span class="fc" id="L27">            System.out.println(date + &quot;: &quot; + calendar.getStaffForDate(date).get(0).getName());</span>
+<span class="fc" id="L28">        }</span>
 
-<span class="nc" id="L30">        System.out.println(alex.getName() + &quot; assigned shifts: &quot; + alex.getAssignedShiftsCount());</span>
-<span class="nc" id="L31">        System.out.println(jordan.getName() + &quot; assigned shifts: &quot; + jordan.getAssignedShiftsCount());</span>
-<span class="nc" id="L32">        System.out.println(&quot;Fairness variance: &quot; + solver.calculateFairnessScore());</span>
-<span class="nc" id="L33">    }</span>
+<span class="fc" id="L30">        System.out.println(alex.getName() + &quot; assigned shifts: &quot; + alex.getAssignedShiftsCount());</span>
+<span class="fc" id="L31">        System.out.println(jordan.getName() + &quot; assigned shifts: &quot; + jordan.getAssignedShiftsCount());</span>
+<span class="fc" id="L32">        System.out.println(&quot;Fairness variance: &quot; + solver.calculateFairnessScore());</span>
+<span class="fc" id="L33">    }</span>
 }
-</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

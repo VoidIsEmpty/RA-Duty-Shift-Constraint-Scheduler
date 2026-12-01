@@ -123,6 +123,16 @@ public class StaffMember {
     }
 
     /**
+     * Marks the given date as unavailable for this staff member.
+     *
+     * @param date the date on which this staff member is unavailable
+     * @throws NullPointerException if the date is null
+     */
+    public void addUnavailableDate(LocalDate date) {
+        unavailableDates.add(Objects.requireNonNull(date));
+    }
+
+    /**
      * Checks whether this staff member is available on the given date.
      *
      * @param date the date to check
