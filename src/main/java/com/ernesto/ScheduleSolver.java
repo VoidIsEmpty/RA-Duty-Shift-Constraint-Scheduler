@@ -3,7 +3,8 @@ package com.ernesto;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -41,44 +42,95 @@ public class ScheduleSolver {
      */
     public boolean generateSchedule(int year, int month) {
         YearMonth yearMonth = YearMonth.of(year, month);
-        Map<StaffMember, Integer> originalCounts = new IdentityHashMap<>();
-        for (StaffMember staff : staffPool) {
-            originalCounts.putIfAbsent(staff, staff.getAssignedShiftsCount());
-        }
-
         List<LocalDate> datesToAssign = new ArrayList<>();
-        List<StaffMember> selectedStaff = new ArrayList<>();
         for (int day = 1; day <= yearMonth.lengthOfMonth(); day++) {
             LocalDate date = yearMonth.atDay(day);
             if (!calendar.getStaffForDate(date).isEmpty()) {
                 continue;
             }
-
-            List<StaffMember> eligibleStaff = new ArrayList<>();
-            for (StaffMember staff : staffPool) {
-                if (staff.getAssignedShiftsCount() < staff.getMaxShiftsPerMonth()
-                        && staff.isAvailable(date)) {
-                    eligibleStaff.add(staff);
-                }
-            }
-
-            StaffMember candidate = selectBestCandidate(date, eligibleStaff);
-            if (candidate == null) {
-                for (Map.Entry<StaffMember, Integer> entry : originalCounts.entrySet()) {
-                    entry.getKey().setAssignedShiftsCount(entry.getValue());
-                }
-                return false;
-            }
-
             datesToAssign.add(date);
-            selectedStaff.add(candidate);
-            candidate.incrementAssignedShifts();
         }
 
-        for (int i = 0; i < datesToAssign.size(); i++) {
-            calendar.assignShift(datesToAssign.get(i), selectedStaff.get(i));
+        Map<LocalDate, StaffMember> tentativeAssignments = new HashMap<>();
+        if (!assignDates(datesToAssign, 0, tentativeAssignments)) {
+            return false;
+        }
+
+        for (LocalDate date : datesToAssign) {
+            calendar.assignShift(date, tentativeAssignments.get(date));
         }
         return true;
+    }
+
+    /**
+     * Finds assignments for all remaining dates, backtracking and restoring a
+     * staff member's shift count whenever a candidate leads to a dead end.
+     *
+     * @param dates the unscheduled dates to fill
+     * @param dateIndex the index of the next date to assign
+     * @param assignments tentative assignments made during this search
+     * @return true if every date can be assigned without violating constraints
+     */
+    private boolean assignDates(
+            List<LocalDate> dates, int dateIndex, Map<LocalDate, StaffMember> assignments) {
+        if (dateIndex == dates.size()) {
+            return true;
+        }
+
+        LocalDate date = dates.get(dateIndex);
+        List<StaffMember> candidates = new ArrayList<>();
+        for (StaffMember staff : staffPool) {
+            if (staff.getAssignedShiftsCount() < staff.getMaxShiftsPerMonth()
+                    && staff.isAvailable(date)
+                    && hasNoAdjacentAssignment(date, staff, assignments)) {
+                candidates.add(staff);
+            }
+        }
+        candidates.sort(Comparator.comparingInt(StaffMember::getAssignedShiftsCount));
+
+        for (StaffMember candidate : candidates) {
+            int previousShiftCount = candidate.getAssignedShiftsCount();
+            candidate.incrementAssignedShifts();
+            assignments.put(date, candidate);
+
+            if (assignDates(dates, dateIndex + 1, assignments)) {
+                return true;
+            }
+
+            assignments.remove(date);
+            candidate.setAssignedShiftsCount(previousShiftCount);
+        }
+        return false;
+    }
+
+    /**
+     * Checks both existing calendar entries and tentative assignments for
+     * same-staff shifts on the immediately adjacent dates.
+     *
+     * @param date the date being considered
+     * @param staff the staff member being considered
+     * @param assignments tentative assignments from the current search path
+     * @return true if the staff member has no assignment on either adjacent date
+     */
+    private boolean hasNoAdjacentAssignment(
+            LocalDate date, StaffMember staff, Map<LocalDate, StaffMember> assignments) {
+        LocalDate previousDate = date.minusDays(1);
+        LocalDate nextDate = date.plusDays(1);
+        return !hasAssignment(previousDate, staff, assignments)
+                && !hasAssignment(nextDate, staff, assignments);
+    }
+
+    /**
+     * Checks for a staff member's assignment in the calendar or current search path.
+     *
+     * @param date the date to inspect
+     * @param staff the staff member to look for
+     * @param assignments tentative assignments from the current search path
+     * @return true if the staff member is assigned on the date
+     */
+    private boolean hasAssignment(
+            LocalDate date, StaffMember staff, Map<LocalDate, StaffMember> assignments) {
+        return calendar.hasAssignedShift(date, staff) || assignments.get(date) == staff;
     }
 
     /**
@@ -105,15 +157,4 @@ public class ScheduleSolver {
         return squaredDifferences / staffPool.size();
     }
 
-    private StaffMember selectBestCandidate(LocalDate date, List<StaffMember> eligibleStaff) {
-        StaffMember bestCandidate = null;
-        for (StaffMember staff : eligibleStaff) {
-            if (staff.isAvailable(date)
-                    && (bestCandidate == null
-                    || staff.getAssignedShiftsCount() < bestCandidate.getAssignedShiftsCount())) {
-                bestCandidate = staff;
-            }
-        }
-        return bestCandidate;
-    }
 }
