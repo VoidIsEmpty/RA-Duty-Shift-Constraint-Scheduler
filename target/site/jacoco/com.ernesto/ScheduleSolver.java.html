@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ScheduleSolver.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">ra-duty-shift-constraint-scheduler</a> &gt; <a href="index.source.html" class="el_package">com.ernesto</a> &gt; <span class="el_source">ScheduleSolver.java</span></div><h1>ScheduleSolver.java</h1><pre class="source lang-java linenums">package com.ernesto;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Solves a monthly staffing schedule by assigning staff to dates while respecting availability and monthly limits.
+ */
+public class ScheduleSolver {
+
+    private List&lt;StaffMember&gt; staffPool;
+    private ShiftCalendar calendar;
+
+    /**
+     * Creates a solver using the provided staff pool and target calendar.
+     *
+     * @param staffPool the staff members eligible for assignment
+     * @param calendar the calendar to populate with scheduled shifts
+     * @throws NullPointerException if the staff pool or calendar is null
+     */
+<span class="nc" id="L26">    public ScheduleSolver(List&lt;StaffMember&gt; staffPool, ShiftCalendar calendar) {</span>
+<span class="nc" id="L27">        Objects.requireNonNull(staffPool, &quot;staffPool must not be null&quot;);</span>
+<span class="nc" id="L28">        this.staffPool = new ArrayList&lt;&gt;(staffPool);</span>
+<span class="nc bnc" id="L29" title="All 2 branches missed.">        if (this.staffPool.contains(null)) {</span>
+<span class="nc" id="L30">            throw new NullPointerException(&quot;staffPool must not contain null&quot;);</span>
+        }
+<span class="nc" id="L32">        this.calendar = Objects.requireNonNull(calendar, &quot;calendar must not be null&quot;);</span>
+<span class="nc" id="L33">    }</span>
+
+    /**
+     * Generates a schedule for the specified month by assigning available staff members to each unscheduled date.
+     *
+     * @param year the year for the schedule
+     * @param month the month for the schedule
+     * @return true if a valid assignment was found for all eligible dates, false otherwise
+     */
+    public boolean generateSchedule(int year, int month) {
+<span class="nc" id="L43">        YearMonth yearMonth = YearMonth.of(year, month);</span>
+<span class="nc" id="L44">        Map&lt;StaffMember, Integer&gt; originalCounts = new IdentityHashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        for (StaffMember staff : staffPool) {</span>
+<span class="nc" id="L46">            originalCounts.putIfAbsent(staff, staff.getAssignedShiftsCount());</span>
+<span class="nc" id="L47">        }</span>
+
+<span class="nc" id="L49">        List&lt;LocalDate&gt; datesToAssign = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L50">        List&lt;StaffMember&gt; selectedStaff = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">        for (int day = 1; day &lt;= yearMonth.lengthOfMonth(); day++) {</span>
+<span class="nc" id="L52">            LocalDate date = yearMonth.atDay(day);</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">            if (!calendar.getStaffForDate(date).isEmpty()) {</span>
+<span class="nc" id="L54">                continue;</span>
+            }
+
+<span class="nc" id="L57">            List&lt;StaffMember&gt; eligibleStaff = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">            for (StaffMember staff : staffPool) {</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">                if (staff.getAssignedShiftsCount() &lt; staff.getMaxShiftsPerMonth()</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">                        &amp;&amp; staff.isAvailable(date)) {</span>
+<span class="nc" id="L61">                    eligibleStaff.add(staff);</span>
+                }
+<span class="nc" id="L63">            }</span>
+
+<span class="nc" id="L65">            StaffMember candidate = selectBestCandidate(date, eligibleStaff);</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">            if (candidate == null) {</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">                for (Map.Entry&lt;StaffMember, Integer&gt; entry : originalCounts.entrySet()) {</span>
+<span class="nc" id="L68">                    entry.getKey().setAssignedShiftsCount(entry.getValue());</span>
+<span class="nc" id="L69">                }</span>
+<span class="nc" id="L70">                return false;</span>
+            }
+
+<span class="nc" id="L73">            datesToAssign.add(date);</span>
+<span class="nc" id="L74">            selectedStaff.add(candidate);</span>
+<span class="nc" id="L75">            candidate.incrementAssignedShifts();</span>
+        }
+
+<span class="nc bnc" id="L78" title="All 2 branches missed.">        for (int i = 0; i &lt; datesToAssign.size(); i++) {</span>
+<span class="nc" id="L79">            calendar.assignShift(datesToAssign.get(i), selectedStaff.get(i));</span>
+        }
+<span class="nc" id="L81">        return true;</span>
+    }
+
+    /**
+     * Calculates a fairness score based on the variance of assigned shift counts across the staff pool.
+     *
+     * @return the average squared deviation from the mean assigned shift count, or 0.0 when no staff members exist
+     */
+    public double calculateFairnessScore() {
+<span class="nc bnc" id="L90" title="All 2 branches missed.">        if (staffPool.isEmpty()) {</span>
+<span class="nc" id="L91">            return 0.0;</span>
+        }
+
+<span class="nc" id="L94">        double mean = 0.0;</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">        for (StaffMember staff : staffPool) {</span>
+<span class="nc" id="L96">            mean += staff.getAssignedShiftsCount();</span>
+<span class="nc" id="L97">        }</span>
+<span class="nc" id="L98">        mean /= staffPool.size();</span>
+
+<span class="nc" id="L100">        double squaredDifferences = 0.0;</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">        for (StaffMember staff : staffPool) {</span>
+<span class="nc" id="L102">            double difference = staff.getAssignedShiftsCount() - mean;</span>
+<span class="nc" id="L103">            squaredDifferences += difference * difference;</span>
+<span class="nc" id="L104">        }</span>
+<span class="nc" id="L105">        return squaredDifferences / staffPool.size();</span>
+    }
+
+    private StaffMember selectBestCandidate(LocalDate date, List&lt;StaffMember&gt; eligibleStaff) {
+<span class="nc" id="L109">        StaffMember bestCandidate = null;</span>
+<span class="nc bnc" id="L110" title="All 2 branches missed.">        for (StaffMember staff : eligibleStaff) {</span>
+<span class="nc bnc" id="L111" title="All 4 branches missed.">            if (staff.isAvailable(date)</span>
+                    &amp;&amp; (bestCandidate == null
+<span class="nc bnc" id="L113" title="All 2 branches missed.">                    || staff.getAssignedShiftsCount() &lt; bestCandidate.getAssignedShiftsCount())) {</span>
+<span class="nc" id="L114">                bestCandidate = staff;</span>
+            }
+<span class="nc" id="L116">        }</span>
+<span class="nc" id="L117">        return bestCandidate;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

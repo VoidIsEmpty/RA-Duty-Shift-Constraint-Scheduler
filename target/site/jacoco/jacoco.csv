@@ -1,0 +1,6 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+ra-duty-shift-constraint-scheduler,com.ernesto,UIPrototype,353,0,10,0,57,0,8,0,3,0
+ra-duty-shift-constraint-scheduler,com.ernesto,ShiftCalendar,0,77,1,5,0,16,1,7,0,5
+ra-duty-shift-constraint-scheduler,com.ernesto,StaffMember,54,20,2,0,17,7,12,2,11,2
+ra-duty-shift-constraint-scheduler,com.ernesto,ScheduleSolver,266,0,34,0,56,0,21,0,4,0
+ra-duty-shift-constraint-scheduler,com.ernesto,Main,119,0,4,0,20,0,4,0,2,0
