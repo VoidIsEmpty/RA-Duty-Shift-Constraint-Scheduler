@@ -38,7 +38,7 @@ public class ScheduleSolver {
      *
      * @param year the year for the schedule
      * @param month the month for the schedule
-     * @return true if a valid assignment was found for all eligible dates, false otherwise
+     * @return true if every eligible date was assigned, false if the schedule is partial
      */
     public boolean generateSchedule(int year, int month) {
         YearMonth yearMonth = YearMonth.of(year, month);
@@ -52,14 +52,18 @@ public class ScheduleSolver {
         }
 
         Map<LocalDate, StaffMember> tentativeAssignments = new HashMap<>();
-        if (!assignDates(datesToAssign, 0, tentativeAssignments)) {
-            return false;
+        boolean fullyScheduled = assignDates(datesToAssign, 0, tentativeAssignments);
+        if (!fullyScheduled) {
+            assignAvailableDates(datesToAssign, tentativeAssignments);
         }
 
         for (LocalDate date : datesToAssign) {
-            calendar.assignShift(date, tentativeAssignments.get(date));
+            StaffMember assignedStaff = tentativeAssignments.get(date);
+            if (assignedStaff != null) {
+                calendar.assignShift(date, assignedStaff);
+            }
         }
-        return true;
+        return fullyScheduled;
     }
 
     /**
@@ -78,15 +82,7 @@ public class ScheduleSolver {
         }
 
         LocalDate date = dates.get(dateIndex);
-        List<StaffMember> candidates = new ArrayList<>();
-        for (StaffMember staff : staffPool) {
-            if (staff.getAssignedShiftsCount() < staff.getMaxShiftsPerMonth()
-                    && staff.isAvailable(date)
-                    && hasNoAdjacentAssignment(date, staff, assignments)) {
-                candidates.add(staff);
-            }
-        }
-        candidates.sort(Comparator.comparingInt(StaffMember::getAssignedShiftsCount));
+        List<StaffMember> candidates = getCandidates(date, assignments);
 
         for (StaffMember candidate : candidates) {
             int previousShiftCount = candidate.getAssignedShiftsCount();
@@ -101,6 +97,34 @@ public class ScheduleSolver {
             candidate.setAssignedShiftsCount(previousShiftCount);
         }
         return false;
+    }
+
+    private void assignAvailableDates(
+            List<LocalDate> dates, Map<LocalDate, StaffMember> assignments) {
+        for (LocalDate date : dates) {
+            List<StaffMember> candidates = getCandidates(date, assignments);
+            if (candidates.isEmpty()) {
+                continue;
+            }
+
+            StaffMember candidate = candidates.get(0);
+            candidate.incrementAssignedShifts();
+            assignments.put(date, candidate);
+        }
+    }
+
+    private List<StaffMember> getCandidates(
+            LocalDate date, Map<LocalDate, StaffMember> assignments) {
+        List<StaffMember> candidates = new ArrayList<>();
+        for (StaffMember staff : staffPool) {
+            if (staff.getAssignedShiftsCount() < staff.getMaxShiftsPerMonth()
+                    && staff.isAvailable(date)
+                    && hasNoAdjacentAssignment(date, staff, assignments)) {
+                candidates.add(staff);
+            }
+        }
+        candidates.sort(Comparator.comparingInt(StaffMember::getAssignedShiftsCount));
+        return candidates;
     }
 
     /**
