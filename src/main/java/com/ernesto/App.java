@@ -1,10 +1,10 @@
 package com.ernesto;
 
 import javafx.application.Application;
-import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -22,7 +22,6 @@ import java.util.stream.Collectors;
 public class App extends Application {
 
     private final ObservableList<StaffMember> staffPool = FXCollections.observableArrayList();
-    private final ObservableList<ShiftRow> scheduleRows = FXCollections.observableArrayList();
     private ShiftCalendar currentCalendar;
     private int activeYear = 2026;
     private int activeMonth = 12;
@@ -69,16 +68,40 @@ public class App extends Application {
         unavailableDateLabel.setPrefWidth(90);
         DatePicker unavailableDatePicker = new DatePicker(LocalDate.of(activeYear, activeMonth, 1));
         unavailableDatePicker.setPrefWidth(110);
-        Button markUnavailableBtn = new Button("Mark Unavailable");
-        markUnavailableBtn.setOnAction(e -> {
+        Button unavailableToggleBtn = new Button();
+        Runnable updateUnavailableToggleText = () -> {
             StaffMember selectedStaff = staffListView.getSelectionModel().getSelectedItem();
             LocalDate unavailableDate = unavailableDatePicker.getValue();
-            if (selectedStaff != null && unavailableDate != null) {
-                selectedStaff.addUnavailableDate(unavailableDate);
-                staffListView.refresh();
+            boolean isUnavailable = selectedStaff != null && unavailableDate != null
+                    && selectedStaff.getUnavailableDates().contains(unavailableDate);
+            unavailableToggleBtn.setText(isUnavailable ? "Mark Available" : "Mark Unavailable");
+        };
+        unavailableToggleBtn.setOnAction(e -> {
+            StaffMember selectedStaff = staffListView.getSelectionModel().getSelectedItem();
+            LocalDate unavailableDate = unavailableDatePicker.getValue();
+            if (selectedStaff == null || unavailableDate == null) {
+                return;
             }
+
+            if (selectedStaff.getUnavailableDates().contains(unavailableDate)) {
+                List<LocalDate> updatedUnavailableDates =
+                        new ArrayList<>(selectedStaff.getUnavailableDates());
+                updatedUnavailableDates.remove(unavailableDate);
+                selectedStaff.setUnavailableDates(updatedUnavailableDates);
+            } else {
+                selectedStaff.addUnavailableDate(unavailableDate);
+            }
+            staffListView.refresh();
+            updateUnavailableToggleText.run();
         });
-        HBox unavailableDateBox = new HBox(8, unavailableDateLabel, unavailableDatePicker, markUnavailableBtn);
+        staffListView.getSelectionModel().selectedItemProperty()
+                .addListener((observable, oldValue, newValue) -> updateUnavailableToggleText.run());
+        unavailableDatePicker.valueProperty()
+                .addListener((observable, oldValue, newValue) -> updateUnavailableToggleText.run());
+        updateUnavailableToggleText.run();
+
+        HBox unavailableDateBox = new HBox(
+                8, unavailableDateLabel, unavailableDatePicker, unavailableToggleBtn);
         VBox leftPane = new VBox(10, new Label("Resident Assistants"), staffListView, addStaffBox,
                 unavailableDateBox);
         leftPane.setPadding(new Insets(10));
@@ -94,17 +117,19 @@ public class App extends Application {
         Label statusLabel = new Label("Ready to generate schedule.");
         Button generateBtn = new Button("Generate Schedule");
 
-        // Center: Schedule Table
-        TableView<ShiftRow> scheduleTable = new TableView<>(scheduleRows);
-        TableColumn<ShiftRow, String> dateCol = new TableColumn<>("Date");
-        dateCol.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().date));
-        dateCol.setPrefWidth(140);
-
-        TableColumn<ShiftRow, String> staffCol = new TableColumn<>("Assigned RA(s)");
-        staffCol.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().staffNames));
-        staffCol.setPrefWidth(320);
-
-        scheduleTable.getColumns().addAll(List.of(dateCol, staffCol));
+        GridPane calendarGrid = new GridPane();
+        refreshCalendarGrid(calendarGrid, activeYear, activeMonth, null);
+        Runnable refreshForSelectedMonth = () -> {
+            activeYear = yearSpinner.getValue();
+            activeMonth = monthBox.getValue();
+            currentCalendar = null;
+            refreshCalendarGrid(calendarGrid, activeYear, activeMonth, null);
+            statusLabel.setText("Ready to generate schedule.");
+        };
+        yearSpinner.valueProperty()
+                .addListener((observable, oldValue, newValue) -> refreshForSelectedMonth.run());
+        monthBox.valueProperty()
+                .addListener((observable, oldValue, newValue) -> refreshForSelectedMonth.run());
 
         generateBtn.setOnAction(e -> {
             activeYear = yearSpinner.getValue();
@@ -123,16 +148,8 @@ public class App extends Application {
             boolean success = solver.generateSchedule(activeYear, activeMonth);
 
             staffPool.setAll(freshPool);
-            scheduleRows.clear();
-            YearMonth ym = YearMonth.of(activeYear, activeMonth);
-            for (int day = 1; day <= ym.lengthOfMonth(); day++) {
-                LocalDate date = ym.atDay(day);
-                List<StaffMember> assigned = currentCalendar.getStaffForDate(date);
-                String names = assigned.isEmpty()
-                        ? "UNASSIGNED"
-                        : assigned.stream().map(StaffMember::getName).collect(Collectors.joining(", "));
-                scheduleRows.add(new ShiftRow(date.toString(), names));
-            }
+            updateUnavailableToggleText.run();
+            refreshCalendarGrid(calendarGrid, activeYear, activeMonth, currentCalendar);
 
             statusLabel.setText((success ? "Schedule generated!" : "Partial schedule (constraints tight).")
                     + String.format(" Fairness Score: %.2f", solver.calculateFairnessScore()));
@@ -150,9 +167,9 @@ public class App extends Application {
                 generateBtn, exportCsvBtn, exportJsonBtn);
         topBar.setPadding(new Insets(10));
 
-        VBox centerPane = new VBox(10, statusLabel, scheduleTable);
+        VBox centerPane = new VBox(10, statusLabel, calendarGrid);
         centerPane.setPadding(new Insets(10));
-        VBox.setVgrow(scheduleTable, Priority.ALWAYS);
+        VBox.setVgrow(calendarGrid, Priority.ALWAYS);
 
         BorderPane root = new BorderPane();
         root.setTop(topBar);
@@ -162,6 +179,72 @@ public class App extends Application {
         stage.setTitle("RA Duty & Shift Constraint Scheduler");
         stage.setScene(new Scene(root, 860, 540));
         stage.show();
+    }
+
+    private void refreshCalendarGrid(
+            GridPane calendarGrid, int year, int month, ShiftCalendar calendar) {
+        calendarGrid.getChildren().clear();
+        calendarGrid.getColumnConstraints().clear();
+        calendarGrid.getRowConstraints().clear();
+
+        for (int column = 0; column < 7; column++) {
+            ColumnConstraints columnConstraints = new ColumnConstraints();
+            columnConstraints.setPercentWidth(100.0 / 7);
+            columnConstraints.setHgrow(Priority.ALWAYS);
+            calendarGrid.getColumnConstraints().add(columnConstraints);
+        }
+
+        RowConstraints headerRow = new RowConstraints(28);
+        headerRow.setVgrow(Priority.NEVER);
+        calendarGrid.getRowConstraints().add(headerRow);
+
+        String[] dayHeaders = {"S", "M", "T", "W", "T", "F", "S"};
+        for (int column = 0; column < dayHeaders.length; column++) {
+            Label header = new Label(dayHeaders[column]);
+            header.setMaxWidth(Double.MAX_VALUE);
+            header.setAlignment(Pos.CENTER);
+            header.setStyle("-fx-font-weight: bold; -fx-background-color: #e8e8e8;");
+            GridPane.setHgrow(header, Priority.ALWAYS);
+            calendarGrid.add(header, column, 0);
+        }
+
+        YearMonth yearMonth = YearMonth.of(year, month);
+        int firstDayColumn = yearMonth.atDay(1).getDayOfWeek().getValue() % 7;
+        int weekCount = (firstDayColumn + yearMonth.lengthOfMonth() + 6) / 7;
+        for (int week = 0; week < weekCount; week++) {
+            RowConstraints weekRow = new RowConstraints(65);
+            weekRow.setVgrow(Priority.ALWAYS);
+            calendarGrid.getRowConstraints().add(weekRow);
+        }
+
+        for (int day = 1; day <= yearMonth.lengthOfMonth(); day++) {
+            int cellIndex = firstDayColumn + day - 1;
+            int column = cellIndex % 7;
+            int row = cellIndex / 7 + 1;
+            LocalDate date = yearMonth.atDay(day);
+
+            Label dayNumber = new Label(Integer.toString(day));
+            dayNumber.setStyle("-fx-font-weight: bold;");
+            Label assignmentLabel = new Label();
+            assignmentLabel.setWrapText(true);
+            if (calendar != null) {
+                List<StaffMember> assignedStaff = calendar.getStaffForDate(date);
+                String assignment = assignedStaff.isEmpty()
+                        ? "NO RA AVAILABLE WITH GIVEN SCHEDULE"
+                        : assignedStaff.stream()
+                                .map(StaffMember::getName)
+                                .collect(Collectors.joining(", "));
+                assignmentLabel.setText(assignment);
+            }
+
+            VBox dayCell = new VBox(4, dayNumber, assignmentLabel);
+            dayCell.setPadding(new Insets(5));
+            dayCell.setMaxWidth(Double.MAX_VALUE);
+            dayCell.setStyle("-fx-border-color: #c0c0c0; -fx-border-width: 0.5;");
+            GridPane.setHgrow(dayCell, Priority.ALWAYS);
+            GridPane.setVgrow(dayCell, Priority.ALWAYS);
+            calendarGrid.add(dayCell, column, row);
+        }
     }
 
     private void exportSchedule(Stage stage, boolean csv, Label statusLabel) {
@@ -183,16 +266,6 @@ public class App extends Application {
             } catch (IOException ex) {
                 statusLabel.setText("Export failed: " + ex.getMessage());
             }
-        }
-    }
-
-    public static class ShiftRow {
-        private final String date;
-        private final String staffNames;
-
-        public ShiftRow(String date, String staffNames) {
-            this.date = date;
-            this.staffNames = staffNames;
         }
     }
 

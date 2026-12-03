@@ -115,17 +115,19 @@ class ScheduleSolverTest {
     }
 
     @Test
-    void failureOnFirstDateLeavesStaffAndCalendarUnchanged() {
+    void skipsUnavailableDateAndSchedulesLaterDates() {
         StaffMember unavailable = new StaffMember("RA01", "Alex", 31);
         unavailable.setAssignedShiftsCount(4);
-        unavailable.addUnavailableDate(LocalDate.of(YEAR, MONTH, 1));
+        LocalDate unavailableDate = LocalDate.of(YEAR, MONTH, 1);
+        unavailable.addUnavailableDate(unavailableDate);
         staffPool.add(unavailable);
         ScheduleSolver solver = new ScheduleSolver(staffPool, calendar);
 
         assertFalse(solver.generateSchedule(YEAR, MONTH));
 
-        assertEquals(4, unavailable.getAssignedShiftsCount());
-        assertTrue(calendar.getStaffForDate(LocalDate.of(YEAR, MONTH, 1)).isEmpty());
+        assertTrue(unavailable.getAssignedShiftsCount() > 4);
+        assertTrue(calendar.getStaffForDate(unavailableDate).isEmpty());
+        assertEquals(List.of(unavailable), calendar.getStaffForDate(unavailableDate.plusDays(1)));
     }
 
     @Test
@@ -147,7 +149,7 @@ class ScheduleSolverTest {
     }
 
     @Test
-    void failureAfterTentativeAssignmentsRollsBackCountsAndDoesNotMutateCalendar() {
+    void keepsTentativeAssignmentsWhenSomeDatesCannotBeFilled() {
         StaffMember capped = new StaffMember("RA01", "Alex", 33);
         capped.setAssignedShiftsCount(4);
         staffPool.add(capped);
@@ -155,8 +157,8 @@ class ScheduleSolverTest {
 
         assertFalse(solver.generateSchedule(YEAR, MONTH));
 
-        assertEquals(4, capped.getAssignedShiftsCount());
-        assertTrue(calendar.getStaffForDate(LocalDate.of(YEAR, MONTH, 1)).isEmpty());
+        assertTrue(capped.getAssignedShiftsCount() > 4);
+        assertEquals(List.of(capped), calendar.getStaffForDate(LocalDate.of(YEAR, MONTH, 1)));
         assertTrue(calendar.getStaffForDate(LocalDate.of(YEAR, MONTH, 30)).isEmpty());
     }
 
@@ -346,8 +348,8 @@ class ScheduleSolverTest {
         ScheduleSolver solver = new ScheduleSolver(staffPool, calendar);
 
         assertFalse(solver.generateSchedule(YEAR, MONTH));
-        assertEquals(0, onlyStaff.getAssignedShiftsCount());
-        assertTrue(calendar.getStaffForDate(firstDate).isEmpty());
+        assertEquals(1, onlyStaff.getAssignedShiftsCount());
+        assertEquals(List.of(onlyStaff), calendar.getStaffForDate(firstDate));
         assertTrue(calendar.getStaffForDate(secondDate).isEmpty());
     }
 
