@@ -44,7 +44,8 @@ public class App extends Application {
                 super.updateItem(item, empty);
                 setText(empty || item == null ? null :
                         item.getName() + " (Max: " + item.getMaxShiftsPerMonth()
-                                + ", Assigned: " + item.getAssignedShiftsCount() + ")");
+                                + ", Assigned: " + item.getAssignedShiftsCount()
+                                + ", Off: " + item.getUnavailableDates().size() + ")");
             }
         });
 
@@ -63,9 +64,25 @@ public class App extends Application {
         });
 
         HBox addStaffBox = new HBox(8, nameField, maxShiftsSpinner, addStaffBtn);
-        VBox leftPane = new VBox(10, new Label("Resident Assistants"), staffListView, addStaffBox);
+        Label unavailableDateLabel = new Label("Block Unavailable Date");
+        unavailableDateLabel.setWrapText(true);
+        unavailableDateLabel.setPrefWidth(90);
+        DatePicker unavailableDatePicker = new DatePicker(LocalDate.of(activeYear, activeMonth, 1));
+        unavailableDatePicker.setPrefWidth(110);
+        Button markUnavailableBtn = new Button("Mark Unavailable");
+        markUnavailableBtn.setOnAction(e -> {
+            StaffMember selectedStaff = staffListView.getSelectionModel().getSelectedItem();
+            LocalDate unavailableDate = unavailableDatePicker.getValue();
+            if (selectedStaff != null && unavailableDate != null) {
+                selectedStaff.addUnavailableDate(unavailableDate);
+                staffListView.refresh();
+            }
+        });
+        HBox unavailableDateBox = new HBox(8, unavailableDateLabel, unavailableDatePicker, markUnavailableBtn);
+        VBox leftPane = new VBox(10, new Label("Resident Assistants"), staffListView, addStaffBox,
+                unavailableDateBox);
         leftPane.setPadding(new Insets(10));
-        leftPane.setPrefWidth(300);
+        leftPane.setPrefWidth(370);
 
         // Top bar: Month/Year + Generate + Fairness Score
         Spinner<Integer> yearSpinner = new Spinner<>(2024, 2030, activeYear);

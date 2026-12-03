@@ -1,5 +1,8 @@
-com\ernesto\Main.class
-com\ernesto\ScheduleSolver.class
 com\ernesto\StaffMember.class
 com\ernesto\ScheduleExporter.class
+com\ernesto\App.class
+com\ernesto\Main.class
+com\ernesto\ScheduleSolver.class
+com\ernesto\App$ShiftRow.class
+com\ernesto\App$1.class
 com\ernesto\ShiftCalendar.class
